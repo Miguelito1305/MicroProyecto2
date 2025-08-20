@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+  miniwebapp:
+    build: .
+    container_name: miniwebapp_apache
+    ports:
+      - "80:80"
+      - "443:443"
+    restart: always

@@ -1,0 +1,34 @@
+FROM ubuntu:20.04
+
+# Evitar interacción en instalación
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Instalar Apache, OpenSSL y utilidades
+RUN apt update && apt install -y apache2 openssl && \
+    apt clean && rm -rf /var/lib/apt/lists/*
+
+# Habilitar módulos de Apache
+RUN a2enmod ssl rewrite
+
+# Crear certificado SSL autofirmado
+RUN mkdir /etc/apache2/ssl && \
+    openssl req -x509 -nodes -days 365 \
+    -subj "/C=CO/ST=Antioquia/L=Medellin/O=MiEmpresa/CN=localhost" \
+    -newkey rsa:2048 \
+    -keyout /etc/apache2/ssl/apache.key \
+    -out /etc/apache2/ssl/apache.crt
+
+# Copiar código de la aplicación
+COPY . /var/www/html/
+
+# Configuración de Apache para SSL + redirección
+COPY default-ssl.conf /etc/apache2/sites-available/default-ssl.conf
+COPY 000-default.conf /etc/apache2/sites-available/000-default.conf
+
+# Habilitar sitio SSL
+RUN a2ensite default-ssl.conf
+
+# Puerto
+EXPOSE 80 443
+
+CMD ["apachectl", "-D", "FOREGROUND"]
